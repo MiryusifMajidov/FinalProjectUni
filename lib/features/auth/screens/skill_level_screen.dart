@@ -139,7 +139,7 @@ class _SkillLevelScreenState extends State<SkillLevelScreen> {
                 ),
                 padding: const EdgeInsets.fromLTRB(24, 10, 24, 18),
                 child: GestureDetector(
-                  onTap: () => context.push('/auth/profile-photo'),
+                  onTap: () => context.go('/home'),
                   child: Container(
                     height: 52,
                     decoration: BoxDecoration(

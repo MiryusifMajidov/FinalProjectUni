@@ -146,13 +146,11 @@ class _EmailVerificationScreenState
         SnackBar(content: Text('verification_success'.tr())),
       );
     }
-    final user = ref.read(currentUserProvider).valueOrNull;
-    final hasPhoto = (user?.photoUrl ?? '').isNotEmpty;
     if (context.canPop()) {
       // Opened from Account → back where we came from.
       context.pop();
     } else {
-      context.go(hasPhoto ? '/home' : '/auth/profile-photo');
+      context.go('/home');
     }
   }
 

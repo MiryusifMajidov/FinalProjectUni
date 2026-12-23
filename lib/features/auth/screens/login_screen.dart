@@ -165,9 +165,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
       if (!mounted) return;
       // No profile document (an account from the old, non-atomic sign-up):
-      // home shows "complete your profile" for exactly this case.
-      final hasPhoto = (user?.photoUrl ?? '').isNotEmpty;
-      context.go(user == null || hasPhoto ? '/home' : '/auth/profile-photo');
+      // home shows "complete your profile" for exactly this case. A profile
+      // photo is never asked for here: players add one from Profile or
+      // Account when they choose to (App Review 5.1.1(iv)).
+      context.go('/home');
     } catch (e) {
       if (mounted) setState(() => _error = _friendlyError(e));
     } finally {

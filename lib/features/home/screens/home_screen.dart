@@ -18,8 +18,6 @@ import '../../../core/services/chat_service.dart';
 import '../../../core/services/photo_service.dart';
 import '../../../core/models/user_model.dart';
 import '../../profile/screens/profile_screen.dart';
-import '../../auth/screens/profile_photo_prompt_screen.dart'
-    show photoPromptDismissedProvider;
 import '../../../core/models/game_model.dart';
 import '../../../core/widgets/offline_banner.dart';
 import '../../../core/widgets/shimmer_box.dart';
@@ -104,7 +102,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedIndex = 0;
   bool _onboardingChecked = false;
-  bool _photoPromptShown = false;
 
   /// Tracks which tabs have been visited so we can build them lazily.
   /// IndexedStack builds all children at once — wrapping unvisited tabs in
@@ -119,7 +116,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // and ref.watch(currentUserProvider) in build() keeps the provider alive.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showGuestWelcomeIfPending();
-      _checkPhotoPrompt();
+      _syncGuestFlag();
       _ensureGameFields();
     });
   }
@@ -140,13 +137,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  /// Guaranteed one-shot photo-prompt trigger.
-  /// Uses currentUserProvider.future which resolves as soon as Firestore emits
-  /// the first value — regardless of how fast or slow the response is.
-  Future<void> _checkPhotoPrompt() async {
-    if (!mounted || _photoPromptShown) return;
-    if (ref.read(photoPromptDismissedProvider)) return;
-
+  /// Firebase Auth is the source of truth for guest-ness; repair the flag on
+  /// the profile once it loads, if an earlier link-account write did not land.
+  ///
+  /// This used to open a full-screen "add a profile photo" prompt with a Skip
+  /// button. App Review rejected that under 5.1.1(iv) as a custom message in
+  /// front of the camera and photo permission requests, so the photo is now
+  /// added only from Profile or Account, when the player taps their avatar.
+  Future<void> _syncGuestFlag() async {
     // Fast path: data already in memory (Firestore local cache hit)
     UserModel? user = ref.read(currentUserProvider).valueOrNull;
 
@@ -161,21 +159,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       }
     }
 
-    if (!mounted || _photoPromptShown) return;
-    if (ref.read(photoPromptDismissedProvider)) return;
-    if (user == null) return;
-
-    // Firebase Auth is the source of truth for guest-ness; repair the flag on
-    // the profile if an earlier link-account write did not land.
+    if (!mounted || user == null) return;
     ref.read(authServiceProvider).syncGuestFlag(user);
-
-    _photoPromptShown = true;
-    // A guest came to play, not to fill in a profile — they get the welcome
-    // dialog instead, and can add a photo from Account any time.
-    if (user.isGuest || ref.read(isGuestProvider)) return;
-    if ((user.photoUrl ?? '').isEmpty) {
-      context.push('/auth/profile-photo');
-    }
   }
 
   // ── Live location streaming ──────────────────────────────────────────────────
@@ -1951,9 +1936,8 @@ class _CompleteProfileScreenState
             username: username,
             countryCode: _countryCode,
           );
-      if (mounted) {
-        context.push('/auth/profile-photo');
-      }
+      // HomeScreen swaps this screen for the tabs as soon as the new profile
+      // arrives from Firestore; the spinner stays until then.
     } catch (e) {
       if (mounted) {
         setState(() {

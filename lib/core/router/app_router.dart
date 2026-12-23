@@ -30,7 +30,6 @@ import '../../features/groups/screens/create_group_screen.dart';
 import '../../features/game/screens/spectator_screen.dart';
 import '../../features/game/screens/game_replay_screen.dart';
 import '../../features/auth/screens/skill_level_screen.dart';
-import '../../features/auth/screens/profile_photo_prompt_screen.dart';
 import '../../features/settings/screens/account_screen.dart';
 import '../../features/settings/screens/privacy_screen.dart';
 import '../../features/settings/screens/about_screen.dart';
@@ -108,7 +107,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (!isLoggedIn && isOfflinePlayPath(loc)) return null;
 
       // Everything else — including the post-registration screens
-      // (/email-verification, /auth/profile-photo) — needs a signed-in user.
+      // (/email-verification) — needs a signed-in user.
       if (!isLoggedIn && !onAuthPath) return '/login';
       if (isLoggedIn && onAuthPath && loc != '/splash') {
         // A login / register / guest flow is still running (2FA check,
@@ -197,13 +196,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (_, state) => _slideTransition(
           state.pageKey,
           const SkillLevelScreen(),
-        ),
-      ),
-      GoRoute(
-        path: '/auth/profile-photo',
-        pageBuilder: (_, state) => _slideTransition(
-          state.pageKey,
-          const ProfilePhotoPromptScreen(),
         ),
       ),
       GoRoute(
