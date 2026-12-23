@@ -67,7 +67,10 @@ workflows:
       # lokalda kompilyasiya olunduğu təsdiqlənmiş dəyərdə qalmalıdır.
       # 3.44.8 lokalda `flutter build bundle` ilə yoxlanılıb.
       flutter: 3.44.8
-      xcode: latest
+      # Xcode də sabitdir. `latest` 2026-12-15-də 27.2-yə keçdi və build 14
+      # "Encountered error while archiving for device" ilə düşdü; 1.3.0 (19)
+      # və əvvəlkilər 26.6 ilə yığılıb.
+      xcode: 26.6
       cocoapods: default
     scripts:
       - name: Keychain hazırla
@@ -151,12 +154,23 @@ workflows:
         # "build number already used" ilə rədd edir və bu xəta build sonundakı
         # qırmızı blokun içində gizlənir. $BUILD_NUMBER Codemagic-in öz sayğacıdır
         # və hər başlatmada artır; +8 ofset mövcud pubspec dəyərindən aşağı düşməməyi təmin edir.
+        # Ətraflı log faylda qalır: adi çıxışda Xcode-un əsl xətası görünmür,
+        # yalnız "Encountered error while archiving" yazılır (build 14).
         script: |
-          flutter build ipa --release \
-            --build-number=$(($BUILD_NUMBER + 8)) \
-            --export-options-plist=$HOME/export_options.plist
+          if ! flutter build ipa --release -v \
+              --build-number=$(($BUILD_NUMBER + 8)) \
+              --export-options-plist=$HOME/export_options.plist \
+              > /tmp/flutter_build_ipa.log 2>&1; then
+            echo "flutter build ipa düşdü. Ətraflı logdakı xəta sətirləri:"
+            grep -nE "error:|Error \(Xcode\)|ARCHIVE FAILED|\*\* [A-Z ]+ FAILED \*\*" /tmp/flutter_build_ipa.log | tail -60
+            echo "---- logun son 80 sətri ----"
+            tail -80 /tmp/flutter_build_ipa.log
+            exit 1
+          fi
+          tail -20 /tmp/flutter_build_ipa.log
     artifacts:
       - build/ios/ipa/*.ipa
+      - /tmp/flutter_build_ipa.log
       - /tmp/xcodebuild_logs/*.log
       # Podfile.lock Windows-da yaradıla bilmir. İlk yaşıl build-dən sonra
       # bunu endirib repo-ya commit et → sonrakı build-lər təkrarlanan olur.
